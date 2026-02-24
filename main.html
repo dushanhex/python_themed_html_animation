@@ -2,50 +2,157 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Python Animation</title>
+<title>Python · Particle System</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;500;700&display=swap');
+
+  :root {
+    --blue: #4b8bbe;
+    --yellow: #f7d44c;
+    --bg: #080c10;
+    --glow-blue: rgba(75,139,190,0.6);
+    --glow-yellow: rgba(247,212,76,0.6);
+  }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background: #0d0d0d;
+    background: var(--bg);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     height: 100vh;
     overflow: hidden;
-    font-family: 'Fira Code', monospace;
-    color: #f7d44c;
+    font-family: 'Share Tech Mono', monospace;
+    cursor: none;
   }
 
-  canvas { display: block; }
+  canvas { display: block; position: fixed; top: 0; left: 0; }
 
-  #label {
-    position: absolute;
-    bottom: 30px;
-    font-size: 12px;
-    letter-spacing: 0.3em;
-    color: #4b8bbe;
-    opacity: 0.7;
-    text-transform: uppercase;
+  #ui {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 10;
   }
 
   #title {
     position: absolute;
-    top: 30px;
-    font-size: 13px;
-    letter-spacing: 0.5em;
-    color: #f7d44c;
-    opacity: 0.5;
+    top: 28px; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.6em;
+    color: var(--blue);
+    text-transform: uppercase;
+    opacity: 0.8;
+    text-shadow: 0 0 20px var(--glow-blue);
+  }
+
+  #title span { color: var(--yellow); text-shadow: 0 0 20px var(--glow-yellow); }
+
+  #label {
+    position: absolute;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 0.35em;
+    color: rgba(75,139,190,0.5);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  #stats {
+    position: absolute;
+    top: 28px; right: 28px;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: rgba(75,139,190,0.4);
+    line-height: 1.8;
+    text-align: right;
+  }
+
+  #mode-btn {
+    position: absolute;
+    bottom: 28px; right: 28px;
+    pointer-events: all;
+    background: none;
+    border: 1px solid rgba(75,139,190,0.3);
+    color: rgba(75,139,190,0.6);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    padding: 6px 12px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+  }
+  #mode-btn:hover {
+    border-color: var(--yellow);
+    color: var(--yellow);
+    box-shadow: 0 0 15px rgba(247,212,76,0.3);
+  }
+
+  .corner {
+    position: absolute;
+    width: 16px; height: 16px;
+    opacity: 0.35;
+  }
+  .corner svg { width: 100%; height: 100%; }
+  .c-tl { top: 14px; left: 14px; }
+  .c-tr { top: 14px; right: 14px; transform: scaleX(-1); }
+  .c-bl { bottom: 14px; left: 14px; transform: scaleY(-1); }
+  .c-br { bottom: 14px; right: 14px; transform: scale(-1,-1); }
+
+  #cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    border: 1px solid var(--yellow);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition: width 0.15s, height 0.15s, opacity 0.15s;
+    z-index: 100;
+    box-shadow: 0 0 10px var(--glow-yellow);
+  }
+  #cursor-dot {
+    position: fixed;
+    width: 4px; height: 4px;
+    background: var(--yellow);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    z-index: 100;
   }
 </style>
 </head>
 <body>
-<div id="title">python · particle · system</div>
+
 <canvas id="c"></canvas>
-<div id="label">move your mouse · click to burst</div>
+
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+
+<div id="ui">
+  <div id="title">PYTHON · <span>PARTICLE</span> · SYSTEM</div>
+
+  <div id="stats">
+    particles: <span id="pcount">0</span><br>
+    fps: <span id="fps">0</span><br>
+    mode: <span id="modeLabel">orbit</span>
+  </div>
+
+  <div id="label">move mouse · click to burst · scroll to warp</div>
+
+  <button id="mode-btn">toggle mode</button>
+
+  <!-- Corner brackets -->
+  <div class="corner c-tl"><svg viewBox="0 0 16 16" fill="none" stroke="#4b8bbe" stroke-width="1.5"><path d="M1 16V1h15"/></svg></div>
+  <div class="corner c-tr"><svg viewBox="0 0 16 16" fill="none" stroke="#4b8bbe" stroke-width="1.5"><path d="M1 16V1h15"/></svg></div>
+  <div class="corner c-bl"><svg viewBox="0 0 16 16" fill="none" stroke="#4b8bbe" stroke-width="1.5"><path d="M1 16V1h15"/></svg></div>
+  <div class="corner c-br"><svg viewBox="0 0 16 16" fill="none" stroke="#4b8bbe" stroke-width="1.5"><path d="M1 16V1h15"/></svg></div>
+</div>
 
 <script>
 const canvas = document.getElementById('c');
@@ -53,182 +160,435 @@ const ctx = canvas.getContext('2d');
 let W = canvas.width = window.innerWidth;
 let H = canvas.height = window.innerHeight;
 
-const PY_BLUE = '#4b8bbe';
-const PY_YELLOW = '#f7d44c';
-const PY_WHITE = '#eeeeee';
+const BLUE = '#4b8bbe';
+const YELLOW = '#f7d44c';
+const WHITE = '#ddeeff';
 
-let mouse = { x: W/2, y: H/2 };
+let mouse = { x: W/2, y: H/2, px: W/2, py: H/2 };
 let particles = [];
+let trails = [];
+let mode = 0; // 0=orbit, 1=repel, 2=attract
+const modeNames = ['orbit', 'repel', 'attract'];
+let warpScale = 1;
+let globalHue = 0;
+let frameCount = 0;
+let lastFPS = 0, fpsTimer = 0, fpsFrames = 0;
+let logoGlow = 0;
+let logoGlowDir = 1;
 
-// Python logo snake path (simplified as a set of segments)
-function Particle(x, y, burst=false) {
-  this.x = x ?? Math.random() * W;
-  this.y = y ?? Math.random() * H;
-  this.ox = this.x;
-  this.oy = this.y;
-  this.vx = (Math.random() - 0.5) * (burst ? 8 : 1.2);
-  this.vy = (Math.random() - 0.5) * (burst ? 8 : 1.2);
-  this.size = Math.random() * 2.5 + 0.5;
-  this.life = 1;
-  this.decay = burst ? Math.random() * 0.02 + 0.012 : Math.random() * 0.003 + 0.001;
-  this.color = Math.random() < 0.5 ? PY_BLUE : PY_YELLOW;
-  this.burst = burst;
-  this.angle = Math.random() * Math.PI * 2;
-  this.angleSpeed = (Math.random() - 0.5) * 0.03;
-  this.orbitR = Math.random() * 60 + 20;
-  this.useOrbit = !burst && Math.random() < 0.3;
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursor-dot');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  cursorDot.style.left = e.clientX + 'px';
+  cursorDot.style.top = e.clientY + 'px';
+  mouse.px = mouse.x; mouse.py = mouse.y;
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  // Add trail points
+  trails.push({ x: e.clientX, y: e.clientY, life: 1 });
+  if (trails.length > 40) trails.shift();
+});
+
+document.addEventListener('mousedown', () => {
+  cursor.style.width = '8px';
+  cursor.style.height = '8px';
+  cursor.style.opacity = '0.5';
+});
+document.addEventListener('mouseup', () => {
+  cursor.style.width = '20px';
+  cursor.style.height = '20px';
+  cursor.style.opacity = '1';
+});
+
+// === PARTICLE CLASS ===
+class Particle {
+  constructor(x, y, burst = false, type = 'normal') {
+    this.x = x ?? Math.random() * W;
+    this.y = y ?? Math.random() * H;
+    this.type = type;
+    this.burst = burst;
+
+    const speed = burst ? (Math.random() * 10 + 3) : (Math.random() * 1.5 + 0.3);
+    const angle = Math.random() * Math.PI * 2;
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+
+    this.size = burst ? (Math.random() * 3 + 1) : (Math.random() * 2.5 + 0.5);
+    this.baseSize = this.size;
+    this.life = 1;
+    this.decay = burst ? (Math.random() * 0.025 + 0.015) : (Math.random() * 0.003 + 0.0008);
+    this.color = Math.random() < 0.55 ? BLUE : (Math.random() < 0.7 ? YELLOW : WHITE);
+
+    // Orbit params
+    this.orbitR = Math.random() * 80 + 30;
+    this.orbitAngle = Math.random() * Math.PI * 2;
+    this.orbitSpeed = (Math.random() - 0.5) * 0.04;
+    this.orbitAxis = Math.random() < 0.5 ? 1 : 0.5; // ellipse
+
+    this.useOrbit = !burst && Math.random() < 0.3;
+    this.twinkle = Math.random() * Math.PI * 2;
+    this.twinkleSpeed = Math.random() * 0.08 + 0.02;
+  }
+
+  update() {
+    this.twinkle += this.twinkleSpeed;
+    const tw = 0.7 + Math.sin(this.twinkle) * 0.3;
+    this.size = this.baseSize * tw;
+
+    if (this.useOrbit && !this.burst) {
+      this.orbitAngle += this.orbitSpeed;
+      this.x = mouse.x + Math.cos(this.orbitAngle) * this.orbitR;
+      this.y = mouse.y + Math.sin(this.orbitAngle) * this.orbitR * this.orbitAxis;
+    } else {
+      const dx = mouse.x - this.x;
+      const dy = mouse.y - this.y;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+
+      if (!this.burst) {
+        if (mode === 0) {
+          // soft orbit / swirl
+          if (dist > 60) {
+            this.vx += (dx / dist) * 0.05;
+            this.vy += (dy / dist) * 0.05;
+          }
+          // slight perpendicular force (swirl)
+          this.vx += (-dy / dist) * 0.015;
+          this.vy += (dx / dist) * 0.015;
+        } else if (mode === 1) {
+          // repel
+          if (dist < 200) {
+            this.vx -= (dx / dist) * (200 / dist) * 0.08;
+            this.vy -= (dy / dist) * (200 / dist) * 0.08;
+          }
+        } else {
+          // attract
+          this.vx += (dx / dist) * 0.12;
+          this.vy += (dy / dist) * 0.12;
+        }
+      }
+
+      this.vx *= 0.96;
+      this.vy *= 0.96;
+      this.x += this.vx;
+      this.y += this.vy;
+
+      // Bounce off edges softly
+      if (!this.burst) {
+        if (this.x < 0 || this.x > W) this.vx *= -0.5;
+        if (this.y < 0 || this.y > H) this.vy *= -0.5;
+        this.x = Math.max(0, Math.min(W, this.x));
+        this.y = Math.max(0, Math.min(H, this.y));
+      }
+    }
+
+    this.life -= this.decay;
+  }
+
+  draw() {
+    if (this.life <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = this.life * (this.burst ? 0.95 : 0.75);
+    ctx.fillStyle = this.color;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = this.size * 6;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 }
 
-Particle.prototype.update = function() {
-  if (this.useOrbit) {
-    this.angle += this.angleSpeed;
-    this.x = mouse.x + Math.cos(this.angle) * this.orbitR;
-    this.y = mouse.y + Math.sin(this.angle) * this.orbitR;
-  } else {
-    // drift toward mouse slightly
-    let dx = mouse.x - this.x;
-    let dy = mouse.y - this.y;
-    let dist = Math.sqrt(dx*dx + dy*dy);
-    if (!this.burst && dist > 80) {
-      this.vx += dx / dist * 0.04;
-      this.vy += dy / dist * 0.04;
+// === CONNECTION LINES ===
+function drawConnections() {
+  const nearby = particles.filter(p => !p.burst && p.life > 0.3);
+  for (let i = 0; i < nearby.length; i++) {
+    for (let j = i + 1; j < nearby.length; j++) {
+      const a = nearby[i], b = nearby[j];
+      const dx = a.x - b.x, dy = a.y - b.y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < 90) {
+        const alpha = (1 - d/90) * 0.15 * Math.min(a.life, b.life);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const gradient = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+        gradient.addColorStop(0, a.color);
+        gradient.addColorStop(1, b.color);
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
-    this.vx *= 0.97;
-    this.vy *= 0.97;
-    this.x += this.vx;
-    this.y += this.vy;
   }
-  this.life -= this.decay;
-};
+}
 
-Particle.prototype.draw = function() {
-  ctx.save();
-  ctx.globalAlpha = this.life * (this.burst ? 0.9 : 0.7);
-  ctx.fillStyle = this.color;
-  ctx.shadowColor = this.color;
-  ctx.shadowBlur = this.size * 4;
+// === MOUSE TRAIL ===
+function drawTrail() {
+  for (let i = 1; i < trails.length; i++) {
+    const a = trails[i-1], b = trails[i];
+    a.life -= 0.04;
+    if (a.life <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha = a.life * 0.25;
+    ctx.strokeStyle = YELLOW;
+    ctx.shadowColor = YELLOW;
+    ctx.shadowBlur = 4;
+    ctx.lineWidth = 1.5 * a.life;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+  trails = trails.filter(t => t.life > 0);
+}
+
+// === PYTHON LOGO ===
+function drawLogo() {
+  logoGlow += 0.025 * logoGlowDir;
+  if (logoGlow > 1 || logoGlow < 0) logoGlowDir *= -1;
+
+  const cx = W / 2, cy = H / 2;
+  const r = 42;
+  const gv = 0.5 + logoGlow * 0.5;
+
+  // Background halo
+  let halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.5);
+  halo.addColorStop(0, `rgba(75,139,190,${0.06 * gv})`);
+  halo.addColorStop(0.5, `rgba(247,212,76,${0.03 * gv})`);
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+  ctx.arc(cx, cy, r * 2.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.restore();
-};
 
-// Spawn ambient particles
+  ctx.save();
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+
+  // Blue snake arc
+  ctx.strokeStyle = BLUE;
+  ctx.shadowColor = BLUE;
+  ctx.shadowBlur = 20 + logoGlow * 12;
+  ctx.beginPath();
+  ctx.arc(cx - 7, cy - 11, r * 0.72, Math.PI * 0.55, Math.PI * 2.2);
+  ctx.stroke();
+
+  // Yellow snake arc
+  ctx.strokeStyle = YELLOW;
+  ctx.shadowColor = YELLOW;
+  ctx.shadowBlur = 20 + logoGlow * 12;
+  ctx.beginPath();
+  ctx.arc(cx + 7, cy + 11, r * 0.72, Math.PI * 1.55, Math.PI * 3.2);
+  ctx.stroke();
+
+  // Blue head highlight dot
+  ctx.fillStyle = BLUE;
+  ctx.shadowColor = BLUE;
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(cx - 2, cy - r * 0.72 - 8, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Yellow head highlight dot
+  ctx.fillStyle = YELLOW;
+  ctx.shadowColor = YELLOW;
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(cx + 2, cy + r * 0.72 + 8, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eyes
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#ffffff';
+  ctx.beginPath(); ctx.arc(cx - 6, cy - 24, 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = YELLOW;
+  ctx.shadowColor = YELLOW;
+  ctx.beginPath(); ctx.arc(cx + 6, cy + 24, 3.5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.restore();
+
+  // Subtitle under logo
+  ctx.save();
+  ctx.globalAlpha = 0.3 + logoGlow * 0.15;
+  ctx.fillStyle = BLUE;
+  ctx.font = '10px Share Tech Mono';
+  ctx.textAlign = 'center';
+  ctx.letterSpacing = '0.3em';
+  ctx.shadowColor = BLUE;
+  ctx.shadowBlur = 10;
+  ctx.fillText('3.12', cx, cy + r + 28);
+  ctx.restore();
+}
+
+// === CODE RAIN ===
+const CODE_WORDS = ['for', 'in', 'range', 'def', 'class', 'return', 'import', 'self',
+  'True', 'False', 'None', 'yield', 'async', 'await', 'lambda', '__init__',
+  'print()', 'list()', 'dict()', 'map()', 'filter()', 'try:', 'except:', 'with:',
+  '= []', '== 0', '!= None', '**kwargs', '*args'];
+
+class CodeDrop {
+  constructor() {
+    this.reset();
+  }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H - H;
+    this.speed = Math.random() * 1.2 + 0.4;
+    this.word = CODE_WORDS[Math.floor(Math.random() * CODE_WORDS.length)];
+    this.alpha = Math.random() * 0.12 + 0.02;
+    this.timer = 0;
+    this.interval = Math.floor(Math.random() * 100 + 60);
+    this.size = Math.floor(Math.random() * 3) + 9;
+  }
+  update() {
+    this.y += this.speed;
+    this.timer++;
+    if (this.timer % this.interval === 0) {
+      this.word = CODE_WORDS[Math.floor(Math.random() * CODE_WORDS.length)];
+    }
+    if (this.y > H + 30) this.reset();
+  }
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.fillStyle = BLUE;
+    ctx.font = `${this.size}px Share Tech Mono`;
+    ctx.fillText(this.word, this.x, this.y);
+    ctx.restore();
+  }
+}
+
+const codeDrops = Array.from({ length: 18 }, () => new CodeDrop());
+
+// === GRID BACKGROUND ===
+function drawGrid() {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(75,139,190,0.04)';
+  ctx.lineWidth = 0.5;
+  const spacing = 60;
+  for (let x = 0; x < W; x += spacing) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += spacing) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// === WARP RING on scroll ===
+let rings = [];
+window.addEventListener('wheel', e => {
+  rings.push({ x: mouse.x, y: mouse.y, r: 0, life: 1, dir: Math.sign(e.deltaY) });
+  for (let i = 0; i < 20; i++) {
+    const p = new Particle(
+      mouse.x + (Math.random()-0.5)*80,
+      mouse.y + (Math.random()-0.5)*80,
+      true
+    );
+    p.vx *= 0.5; p.vy *= 0.5;
+    particles.push(p);
+  }
+});
+
+function drawRings() {
+  rings.forEach(r => {
+    r.r += 4;
+    r.life -= 0.04;
+    if (r.life <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = r.life * 0.5;
+    ctx.strokeStyle = r.dir > 0 ? YELLOW : BLUE;
+    ctx.shadowColor = r.dir > 0 ? YELLOW : BLUE;
+    ctx.shadowBlur = 12;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+  rings = rings.filter(r => r.life > 0);
+}
+
+// === SPAWN ===
 function spawnAmbient() {
-  if (particles.length < 220) {
+  if (particles.length < 280) {
     particles.push(new Particle());
   }
 }
 
-// Draw the Python logo in the center with glow
-function drawLogo() {
-  const cx = W / 2;
-  const cy = H / 2;
-  const r = 38;
+// === BURST on click ===
+canvas.addEventListener('click', e => {
+  logoGlow = 1;
+  for (let i = 0; i < 80; i++) {
+    particles.push(new Particle(
+      e.clientX + (Math.random()-0.5)*6,
+      e.clientY + (Math.random()-0.5)*6,
+      true
+    ));
+  }
+  // Ripple ring
+  for (let i = 0; i < 3; i++) {
+    rings.push({ x: e.clientX, y: e.clientY, r: i * 15, life: 1, dir: -1 });
+  }
+});
 
-  // Outer glow ring
-  let grad = ctx.createRadialGradient(cx, cy, r * 0.5, cx, cy, r * 1.8);
-  grad.addColorStop(0, 'rgba(75,139,190,0.08)');
-  grad.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 1.8, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Blue snake body (top arc)
-  ctx.save();
-  ctx.strokeStyle = PY_BLUE;
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  ctx.shadowColor = PY_BLUE;
-  ctx.shadowBlur = 18;
-  ctx.beginPath();
-  ctx.arc(cx - 6, cy - 10, r * 0.7, Math.PI * 0.6, Math.PI * 2.2);
-  ctx.stroke();
-
-  // Yellow snake body (bottom arc)
-  ctx.strokeStyle = PY_YELLOW;
-  ctx.shadowColor = PY_YELLOW;
-  ctx.beginPath();
-  ctx.arc(cx + 6, cy + 10, r * 0.7, Math.PI * 1.6, Math.PI * 3.2);
-  ctx.stroke();
-  ctx.restore();
-
-  // Eyes
-  ctx.save();
-  ctx.fillStyle = '#fff';
-  ctx.shadowColor = '#fff';
-  ctx.shadowBlur = 8;
-  // Blue eye
-  ctx.beginPath(); ctx.arc(cx - 6, cy - 22, 3.5, 0, Math.PI*2); ctx.fill();
-  // Yellow eye
-  ctx.fillStyle = PY_YELLOW;
-  ctx.beginPath(); ctx.arc(cx + 6, cy + 22, 3.5, 0, Math.PI*2); ctx.fill();
-  ctx.restore();
+// === FPS COUNTER ===
+function trackFPS(now) {
+  fpsFrames++;
+  if (now - fpsTimer > 1000) {
+    lastFPS = fpsFrames;
+    fpsFrames = 0;
+    fpsTimer = now;
+    document.getElementById('fps').textContent = lastFPS;
+    document.getElementById('pcount').textContent = particles.filter(p => p.life > 0).length;
+  }
 }
 
-// Code rain on edges
-let codeChars = [];
-function CodeDrop(x) {
-  this.x = x;
-  this.y = Math.random() * H;
-  this.speed = Math.random() * 1.5 + 0.5;
-  this.chars = 'for in range def class return import self True False None'.split(' ');
-  this.char = this.chars[Math.floor(Math.random() * this.chars.length)];
-  this.alpha = Math.random() * 0.15 + 0.03;
-  this.timer = 0;
-  this.interval = Math.floor(Math.random() * 80 + 40);
-}
+// === MODE TOGGLE ===
+document.getElementById('mode-btn').addEventListener('click', () => {
+  mode = (mode + 1) % 3;
+  document.getElementById('modeLabel').textContent = modeNames[mode];
+});
 
-for (let i = 0; i < 12; i++) {
-  codeChars.push(new CodeDrop(Math.random() * W));
-}
+// === MAIN LOOP ===
+let lastTime = 0;
+function animate(now) {
+  trackFPS(now);
+  frameCount++;
 
-function updateCodeDrops() {
-  ctx.font = '11px Fira Code';
-  codeChars.forEach(d => {
-    d.y += d.speed;
-    if (d.y > H + 20) d.y = -20;
-    d.timer++;
-    if (d.timer % d.interval === 0) {
-      d.char = d.chars[Math.floor(Math.random() * d.chars.length)];
-    }
-    ctx.fillStyle = `rgba(75,139,190,${d.alpha})`;
-    ctx.fillText(d.char, d.x, d.y);
-  });
-}
-
-function animate() {
-  ctx.fillStyle = 'rgba(13,13,13,0.18)';
+  // Fade trail
+  ctx.fillStyle = 'rgba(8,12,16,0.22)';
   ctx.fillRect(0, 0, W, H);
 
-  updateCodeDrops();
-  drawLogo();
-  spawnAmbient();
+  drawGrid();
+  codeDrops.forEach(d => { d.update(); d.draw(); });
+  drawTrail();
+  drawRings();
+  drawConnections();
 
+  spawnAmbient();
   particles = particles.filter(p => p.life > 0);
   particles.forEach(p => { p.update(); p.draw(); });
 
+  drawLogo();
+
   requestAnimationFrame(animate);
 }
-
-window.addEventListener('mousemove', e => {
-  mouse.x = e.clientX;
-  mouse.y = e.clientY;
-});
-
-window.addEventListener('click', e => {
-  for (let i = 0; i < 60; i++) {
-    particles.push(new Particle(e.clientX + (Math.random()-0.5)*10, e.clientY + (Math.random()-0.5)*10, true));
-  }
-});
 
 window.addEventListener('resize', () => {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight;
 });
 
-animate();
+requestAnimationFrame(animate);
 </script>
 </body>
 </html>
